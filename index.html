@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marketing Intelligence Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            background-size: 400% 400%;
+            animation: gradientFlow 15s ease infinite;
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Floating particles background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 40% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+            animation: floatingParticles 20s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        @keyframes gradientFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes floatingParticles {
+            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.7; }
+            50% { transform: translateY(-20px) rotate(180deg); opacity: 1; }
+        }
+
+        .dashboard-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 30px;
+            padding: 50px;
+            margin-bottom: 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s ease;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.1);
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: rotate 10s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .header h1 {
+            font-size: 4rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #ffffff, #f0f0f0, #ffffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            animation: titleGlow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes titleGlow {
+            from { filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.3)); }
+            to { filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.7)); }
+        }
+
+        .header p {
+            font-size: 1.4rem;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 1;
+            font-weight: 400;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .auto-load-status {
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+            position: relative;
+            backdrop-filter: blur(20px);
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .status-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .status-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-5px);
+        }
+
+        .status-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.2rem;
+        }
+
+        .status-loading {
+            background: linear-gradient(135deg, #ff9800, #f57c00);
+            color: white;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .status-success {
+            background: linear-gradient(135deg, #4caf50, #2e7d32);
+            color: white;
+        }
+
+        .status-error {
+            background: linear-gradient(135deg, #f44336, #c62828);
+            color: white;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+        }
+
+        .status-text {
+            flex: 1;
+            text-align: left;
+        }
+
+        .status-title {
+            font-weight: 700;
+            color: white;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .status-desc {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+        }
+
+        .dashboard-content {
+            display: none;
+            animation: slideInUp 1s ease-out;
+        }
+
+        @keyframes slideInUp {
+            from { 
+                opacity: 0; 
+                transform: translateY(50px);
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0);
+            }
+        }
+
+        .section-title {
+            color: white;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 25px;
+            text-align: center;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .metrics-section {
+            margin-bottom: 40px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(30px);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #667eea, #764ba2, #f093fb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .metric-label {
+            font-size: 1rem;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 600;
+        }
+
+        .filter-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(30px);
+            border-radius: 25px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .filter-section:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            align-items: end;
+        }
+
+        .filter-group label {
+            font-weight: 700;
+            color: white;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            display: block;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .filter-group select {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 15px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        .filter-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+            transform: scale(1.02);
+        }
+
+        .charts-section {
+            margin-bottom: 40px;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr; /* One graph per row */
+            gap: 40px; /* Space between graphs */
+            justify-content: center;
+        }
+
+        .chart-container {
+            background: rgba(255, 255, 255, 0.95); /* Slightly transparent white background */
+            backdrop-filter: blur(30px); /* Adds a blur effect */
+            border-radius: 15px; /* Rounded corners */
+            padding: 20px; /* Padding inside the card */
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1); /* Subtle shadow for depth */
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s ease; /* Smooth transition for hover effects */
+            border: 1px solid rgba(255, 255, 255, 0.3); /* Border for the card */
+            width: 100%; /* Full width of the parent container */
+            max-width: 900px; /* Adjust the maximum width of the card */
+            height: 550px; /* Increased height to accommodate x-axis labels */
+            margin: 0 auto; /* Center the card horizontally */
+        }
+
+        .chart-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #333;
+            text-align: center;
+        }
+
+        .insights-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(30px);
+            border-radius: 25px;
+            padding: 35px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .insights-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #667eea, #764ba2, #f093fb);
+        }
+
+        .insights-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 25px;
+            color: #333;
+            text-align: center;
+        }
+
+        .insight-item {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.08), rgba(118, 75, 162, 0.08));
+            border-left: 5px solid #667eea;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 0 20px 20px 0;
+            transition: all 0.4s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .insight-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .insight-item:hover {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.15), rgba(118, 75, 162, 0.15));
+            transform: translateX(15px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .insight-item:hover::before {
+            left: 100%;
+        }
+
+        .insight-metric {
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        .insight-text {
+            color: #444;
+            line-height: 1.7;
+            font-size: 1rem;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.9), rgba(118, 75, 162, 0.9));
+            backdrop-filter: blur(20px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: opacity 0.5s ease;
+        }
+
+        .loading-overlay.hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loading-spinner {
+            width: 80px;
+            height: 80px;
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 30px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .loading-subtext {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.5rem;
+            }
+            
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .metric-value {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Initializing Dashboard</div>
+        <div class="loading-subtext">Loading marketing intelligence data...</div>
+    </div>
+
+    <div class="dashboard-container">
+        <div class="header">
+            <h1>Marketing Intelligence Dashboard</h1>
+            <p>Transforming marketing data into actionable business insights through advanced analytics</p>
+            
+            <div class="auto-load-status">
+                <h3 style="color: white; font-size: 1.6rem; font-weight: 700; margin-bottom: 20px;">Data Sources Status</h3>
+                <div class="status-grid" id="statusGrid">
+                    <div class="status-item">
+                        <div class="status-icon status-loading" id="facebookIcon">FB</div>
+                        <div class="status-text">
+                            <div class="status-title">Facebook Campaign Data</div>
+                            <div class="status-desc" id="facebookDesc">Loading...</div>
+                        </div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-icon status-loading" id="googleIcon">GO</div>
+                        <div class="status-text">
+                            <div class="status-title">Google Campaign Data</div>
+                            <div class="status-desc" id="googleDesc">Loading...</div>
+                        </div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-icon status-loading" id="tiktokIcon">TT</div>
+                        <div class="status-text">
+                            <div class="status-title">TikTok Campaign Data</div>
+                            <div class="status-desc" id="tiktokDesc">Loading...</div>
+                        </div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-icon status-loading" id="businessIcon">BI</div>
+                        <div class="status-text">
+                            <div class="status-title">Business Performance Data</div>
+                            <div class="status-desc" id="businessDesc">Loading...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-content" id="dashboardContent">
+            <div class="filter-section">
+                <div class="filter-grid">
+                    <div class="filter-group">
+                        <label for="dateRange">Date Range</label>
+                        <select id="dateRange">
+                            <option value="all">All Time</option>
+                            <option value="7">Last 7 Days</option>
+                            <option value="30">Last 30 Days</option>
+                            <option value="60">Last 60 Days</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="platformFilter">Platform</label>
+                        <select id="platformFilter">
+                            <option value="all">All Platforms</option>
+                            <option value="Facebook">Facebook</option>
+                            <option value="Google">Google</option>
+                            <option value="TikTok">TikTok</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="stateFilter">State</label>
+                        <select id="stateFilter">
+                            <option value="all">All States</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="metrics-section">
+                <h2 class="section-title">Key Performance Metrics</h2>
+                <div class="metrics-grid" id="metricsGrid">
+                    <!-- Metrics will be dynamically populated by JavaScript -->
+                </div>
+            </div>
+
+            <div class="charts-section">
+                <h2 class="section-title">Performance Analytics</h2>
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">Revenue vs Marketing Spend Over Time</div>
+                        <canvas id="revenueSpendChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Platform Performance</div>
+                        <canvas id="platformChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Campaign ROI Analysis</div>
+                        <canvas id="roiChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Customer Acquisition Trend</div>
+                        <canvas id="customerChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="insights-section">
+                <div class="insights-title">Strategic Insights & Recommendations</div>
+                <div id="insightsContainer">
+                    <!-- Insights will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample data - In a real application, this would come from your server/API
+        const sampleData = {
+            facebook: generateSampleFacebookData(),
+            google: generateSampleGoogleData(),
+            tiktok: generateSampleTikTokData(),
+            business: generateSampleBusinessData()
+        };
+
+        processedData = null;
+        charts = {};
+
+        // Auto-load data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            simulateDataLoading();
+        });
+
+        // Filter handlers
+        document.getElementById('dateRange').addEventListener('change', applyFilters);
+        document.getElementById('platformFilter').addEventListener('change', applyFilters);
+        document.getElementById('stateFilter').addEventListener('change', applyFilters);
+
+        function simulateDataLoading() {
+            const platforms = ['facebook', 'google', 'tiktok', 'business'];
+            const icons = ['facebookIcon', 'googleIcon', 'tiktokIcon', 'businessIcon'];
+            const descs = ['facebookDesc', 'googleDesc', 'tiktokDesc', 'businessDesc'];
+            
+            platforms.forEach((platform, index) => {
+                setTimeout(() => {
+                    // Simulate loading each data source
+                    allData[platform] = sampleData[platform];
+                    
+                    // Update status
+                    const icon = document.getElementById(icons[index]);
+                    const desc = document.getElementById(descs[index]);
+                    
+                    icon.className = 'status-icon status-success';
+                    desc.textContent = `${allData[platform].length} records loaded`;
+                    
+                    // Check if all data is loaded
+                    if (Object.values(allData).every(data => data !== null)) {
+                        setTimeout(() => {
+                            processData();
+                            generateDashboard();
+                            
+                            // Hide loading overlay
+                            document.getElementById('loadingOverlay').classList.add('hide');
+                            document.getElementById('dashboardContent').style.display = 'block';
+                        }, 1000);
+                    }
+                }, (index + 1) * 800);
+            });
+        }
+
+        function generateSampleFacebookData() {
+            const data = [];
+            const states = ['CA', 'NY', 'TX', 'FL', 'IL'];
+            const campaigns = ['Brand Awareness', 'Lead Generation', 'Sales Campaign', 'Retargeting'];
+            
+            for (let i = 0; i < 120; i++) {
+                const date = new Date();
+                date.setDate(date.getDate() - (119 - i));
+                
+                data.push({
+                    date: date.toISOString().split('T')[0],
+                    tactic: 'Social',
+                    state: states[Math.floor(Math.random() * states.length)],
+                    campaign: campaigns[Math.floor(Math.random() * campaigns.length)],
+                    impression: Math.floor(Math.random() * 50000) + 10000,
+                    clicks: Math.floor(Math.random() * 2000) + 200,
+                    spend: Math.floor(Math.random() * 2000) + 500,
+                    attributed_revenue: Math.floor(Math.random() * 8000) + 1000
+                });
+            }
+            return data;
+        }
+
+        function generateSampleGoogleData() {
+            const data = [];
+            const states = ['CA', 'NY', 'TX', 'FL', 'IL'];
+            const campaigns = ['Search Campaign', 'Display Network', 'Shopping Ads', 'YouTube Ads'];
+            
+            for (let i = 0; i < 120; i++) {
+                const date = new Date();
+                date.setDate(date.getDate() - (119 - i));
+                
+                data.push({
+                    date: date.toISOString().split('T')[0],
+                    tactic: 'Search',
+                    state: states[Math.floor(Math.random() * states.length)],
+                    campaign: campaigns[Math.floor(Math.random() * campaigns.length)],
+                    impression: Math.floor(Math.random() * 80000) + 20000,
+                    clicks: Math.floor(Math.random() * 3000) + 500,
+                    spend: Math.floor(Math.random() * 3000) + 800,
+                    attributed_revenue: Math.floor(Math.random() * 12000) + 2000
+                });
+            }
+            return data;
+        }
+
+        function generateSampleTikTokData() {
+            const data = [];
+            const states = ['CA', 'NY', 'TX', 'FL', 'IL'];
+            const campaigns = ['Viral Content', 'Influencer Collab', 'Brand Challenge', 'Product Showcase'];
+            
+            for (let i = 0; i < 120; i++) {
+                const date = new Date();
+                date.setDate(date.getDate() - (119 - i));
+                
+                data.push({
+                    date: date.toISOString().split('T')[0],
+                    tactic: 'Video',
+                    state: states[Math.floor(Math.random() * states.length)],
+                    campaign: campaigns[Math.floor(Math.random() * campaigns.length)],
+                    impression: Math.floor(Math.random() * 100000) + 30000,
+                    clicks: Math.floor(Math.random() * 5000) + 1000,
+                    spend: Math.floor(Math.random() * 1500) + 300,
+                    attributed_revenue: Math.floor(Math.random() * 6000) + 800
+                });
+            }
+            return data;
+        }
+
+        function generateSampleBusinessData() {
+            const data = [];
+            
+            for (let i = 0; i < 120; i++) {
+                const date = new Date();
+                date.setDate(date.getDate() - (119 - i));
+                
+                const orders = Math.floor(Math.random() * 200) + 50;
+                const newOrders = Math.floor(orders * 0.3);
+                const newCustomers = Math.floor(newOrders * 0.8);
+                const avgOrderValue = Math.floor(Math.random() * 100) + 80;
+                const totalRevenue = orders * avgOrderValue;
+                const grossProfit = totalRevenue * 0.6;
+                const cogs = totalRevenue - grossProfit;
+
+                data.push({
+                    date: date.toISOString().split('T')[0],
+                    orders: orders,
+                    new_orders: newOrders,
+                    new_customers: newCustomers,
+                    total_revenue: totalRevenue,
+                    gross_profit: grossProfit,
+                    cogs: cogs
+                });
+            }
+            return data;
+        }
+
+        function processData() {
+            // Combine marketing data
+            const marketingData = [];
+            
+            ['facebook', 'google', 'tiktok'].forEach(platform => {
+                if (allData[platform]) {
+                    allData[platform].forEach(row => {
+                        marketingData.push({
+                            ...row,
+                            platform: platform.charAt(0).toUpperCase() + platform.slice(1),
+                            date: new Date(row.date),
+                            spend: parseFloat(row.spend) || 0,
+                            impressions: parseInt(row.impression || row.impressions) || 0,
+                            clicks: parseInt(row.clicks) || 0,
+                            attributed_revenue: parseFloat(row.attributed_revenue) || 0
+                        });
+                    });
+                }
+            });
+
+            // Process business data
+            const businessData = allData.business.map(row => ({
+                ...row,
+                date: new Date(row.date),
+                orders: parseInt(row.orders) || 0,
+                new_orders: parseInt(row.new_orders) || 0,
+                new_customers: parseInt(row.new_customers) || 0,
+                total_revenue: parseFloat(row.total_revenue) || 0,
+                gross_profit: parseFloat(row.gross_profit) || 0,
+                cogs: parseFloat(row.cogs) || 0
+            }));
+
+            // Create daily aggregations
+            const dailyData = {};
+            
+            // Aggregate marketing data by date
+            marketingData.forEach(row => {
+                const dateKey = row.date.toISOString().split('T')[0];
+                if (!dailyData[dateKey]) {
+                    dailyData[dateKey] = {
+                        date: row.date,
+                        total_spend: 0,
+                        total_impressions: 0,
+                        total_clicks: 0,
+                        total_attributed_revenue: 0,
+                        platforms: {}
+                    };
+                }
+                
+                dailyData[dateKey].total_spend += row.spend;
+                dailyData[dateKey].total_impressions += row.impressions;
+                dailyData[dateKey].total_clicks += row.clicks;
+                dailyData[dateKey].total_attributed_revenue += row.attributed_revenue;
+                
+                if (!dailyData[dateKey].platforms[row.platform]) {
+                    dailyData[dateKey].platforms[row.platform] = {
+                        spend: 0,
+                        impressions: 0,
+                        clicks: 0,
+                        attributed_revenue: 0
+                    };
+                }
+                
+                dailyData[dateKey].platforms[row.platform].spend += row.spend;
+                dailyData[dateKey].platforms[row.platform].impressions += row.impressions;
+                dailyData[dateKey].platforms[row.platform].clicks += row.clicks;
+                dailyData[dateKey].platforms[row.platform].attributed_revenue += row.attributed_revenue;
+            });
+
+            // Merge with business data
+            businessData.forEach(row => {
+                const dateKey = row.date.toISOString().split('T')[0];
+                if (dailyData[dateKey]) {
+                    Object.assign(dailyData[dateKey], row);
+                }
+            });
+
+            processedData = {
+                daily: Object.values(dailyData).sort((a, b) => a.date - b.date),
+                marketing: marketingData,
+                business: businessData
+            };
+
+            // Populate state filter
+            const states = [...new Set(marketingData.map(row => row.state).filter(Boolean))];
+            const stateSelect = document.getElementById('stateFilter');
+            states.forEach(state => {
+                const option = document.createElement('option');
+                option.value = state;
+                option.textContent = state;
+                stateSelect.appendChild(option);
+            });
+        }
+
+        function generateDashboard() {
+            updateMetrics();
+            createCharts();
+            generateInsights();
+        }
+
+        function updateMetrics() {
+            const filteredData = getFilteredData();
+            const totalSpend = filteredData.reduce((sum, row) => sum + (row.total_spend || 0), 0);
+            const totalRevenue = filteredData.reduce((sum, row) => sum + (row.total_revenue || 0), 0);
+            const roas = totalSpend > 0 ? totalRevenue / totalSpend : 0;
+
+            const metrics = [
+                { value: `$${totalSpend.toLocaleString()}`, label: 'Total Marketing Spend' },
+                { value: `$${totalRevenue.toLocaleString()}`, label: 'Total Revenue' },
+                { value: `${roas.toFixed(2)}x`, label: 'Return on Ad Spend' }
+            ];
+
+            const metricsGrid = document.getElementById('metricsGrid');
+            metricsGrid.innerHTML = '';
+
+            metrics.forEach((metric, index) => {
+                const card = document.createElement('div');
+                card.className = 'metric-card';
+                card.innerHTML = `
+                    <div class="metric-value">${metric.value}</div>
+                    <div class="metric-label">${metric.label}</div>
+                `;
+                metricsGrid.appendChild(card);
+            });
+        }
+
+        function createCharts() {
+            const filteredData = getFilteredData();
+            
+            // Revenue vs Spend Chart
+            createRevenueSpendChart(filteredData);
+            
+            // Platform Performance Chart
+            createPlatformChart(filteredData);
+            
+            // ROI Chart
+            createROIChart(filteredData);
+            
+            // Customer Acquisition Chart
+            createCustomerChart(filteredData);
+        }
+
+        function createRevenueSpendChart(data) {
+            const ctx = document.getElementById('revenueSpendChart').getContext('2d');
+
+            if (charts.revenueSpend) {
+                charts.revenueSpend.destroy();
+            }
+
+            charts.revenueSpend = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map(row => row.date.toLocaleDateString()),
+                    datasets: [
+                        {
+                            label: 'Total Revenue',
+                            data: data.map(row => row.total_revenue || 0),
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Marketing Spend',
+                            data: data.map(row => row.total_spend || 0),
+                            borderColor: '#f093fb',
+                            backgroundColor: 'rgba(240, 147, 251, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false, // Allow the chart to adjust to the container's height
+                    plugins: {
+                        legend: { position: 'top' }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true,
+                            ticks: {
+                                font: { weight: 'bold' }
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                autoSkip: false, // Ensure all dates are shown
+                                maxRotation: 45, // Rotate labels to prevent overlap
+                                minRotation: 45, // Minimum rotation angle
+                                font: { weight: 'bold' }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createPlatformChart(data) {
+            const ctx = document.getElementById('platformChart').getContext('2d');
+            
+            if (charts.platform) {
+                charts.platform.destroy();
+            }
+            
+            const platformData = {};
+            data.forEach(row => {
+                if (row.platforms) {
+                    Object.entries(row.platforms).forEach(([platform, metrics]) => {
+                        if (!platformData[platform]) {
+                            platformData[platform] = { spend: 0, revenue: 0 };
+                        }
+                        platformData[platform].spend += metrics.spend;
+                        platformData[platform].revenue += metrics.attributed_revenue;
+                    });
+                }
+            });
+
+            charts.platform = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(platformData),
+                    datasets: [{
+                        data: Object.values(platformData).map(p => p.spend),
+                        backgroundColor: [
+                            'linear-gradient(135deg, #667eea, #764ba2)',
+                            'linear-gradient(135deg, #f093fb, #f5576c)',
+                            'linear-gradient(135deg, #4facfe, #00f2fe)'
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { 
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                font: { weight: 'bold' },
+                                padding: 20
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createROIChart(data) {
+            const ctx = document.getElementById('roiChart').getContext('2d');
+            
+            if (charts.roi) {
+                charts.roi.destroy();
+            }
+            
+            const roiData = data.map(row => {
+                const spend = row.total_spend || 0;
+                const revenue = row.total_attributed_revenue || 0;
+                return spend > 0 ? revenue / spend : 0;
+            });
+
+            charts.roi = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.map(row => row.date.toLocaleDateString()),
+                    datasets: [{
+                        label: 'Daily ROAS',
+                        data: roiData,
+                        backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                        borderColor: '#667eea',
+                        borderWidth: 2,
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(0, 0, 0, 0.05)' },
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toFixed(1) + 'x';
+                                },
+                                font: { weight: 'bold' }
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { weight: 'bold' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createCustomerChart(data) {
+            const ctx = document.getElementById('customerChart').getContext('2d');
+            
+            if (charts.customer) {
+                charts.customer.destroy();
+            }
+            
+            charts.customer = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map(row => row.date.toLocaleDateString()),
+                    datasets: [{
+                        label: 'New Customers',
+                        data: data.map(row => row.new_customers || 0),
+                        borderColor: '#4CAF50',
+                        backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointBackgroundColor: '#4CAF50',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true,
+                            grid: { color: 'rgba(0, 0, 0, 0.05)' },
+                            ticks: { font: { weight: 'bold' } }
+                        },
+                        x: {
+                            grid: { color: 'rgba(0, 0, 0, 0.05)' },
+                            ticks: { font: { weight: 'bold' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateInsights() {
+            if (!processedData) return;
+            
+            const data = getFilteredData();
+            const insights = [];
+            
+            // Calculate key metrics for insights
+            const totalSpend = data.reduce((sum, row) => sum + (row.total_spend || 0), 0);
+            const totalRevenue = data.reduce((sum, row) => sum + (row.total_revenue || 0), 0);
+            const totalAttributedRevenue = data.reduce((sum, row) => sum + (row.total_attributed_revenue || 0), 0);
+            const avgROAS = totalSpend > 0 ? totalAttributedRevenue / totalSpend : 0;
+            
+            // Platform performance
+            const platformPerf = {};
+            data.forEach(row => {
+                if (row.platforms) {
+                    Object.entries(row.platforms).forEach(([platform, metrics]) => {
+                        if (!platformPerf[platform]) {
+                            platformPerf[platform] = { spend: 0, revenue: 0 };
+                        }
+                        platformPerf[platform].spend += metrics.spend;
+                        platformPerf[platform].revenue += metrics.attributed_revenue;
+                    });
+                }
+            });
+            
+            const bestPlatform = Object.entries(platformPerf)
+                .map(([platform, data]) => ({
+                    platform,
+                    roas: data.spend > 0 ? data.revenue / data.spend : 0
+                }))
+                .sort((a, b) => b.roas - a.roas)[0];
+
+            // Generate insights
+            insights.push({
+                metric: 'Overall Performance',
+                text: `Your marketing campaigns achieved a ${avgROAS.toFixed(2)}x return on ad spend across all platforms, ${avgROAS >= 3 ? 'indicating strong performance and efficient budget allocation' : avgROAS >= 2 ? 'showing moderate performance with room for optimization' : 'suggesting significant room for campaign optimization'}.`
+            });
+
+            if (bestPlatform) {
+                insights.push({
+                    metric: 'Best Performing Platform',
+                    text: `${bestPlatform.platform} is your top performer with ${bestPlatform.roas.toFixed(2)}x ROAS. Consider allocating ${bestPlatform.roas > 4 ? '40-50%' : bestPlatform.roas > 3 ? '30-40%' : '25-35%'} more budget to this high-performing channel for maximum growth impact.`
+                });
+            }
+
+            insights.push({
+                metric: 'Revenue Attribution',
+                text: `Marketing campaigns directly attributed ${totalAttributedRevenue.toLocaleString()} of revenue, representing ${((totalAttributedRevenue/totalRevenue)*100).toFixed(1)}% of total business revenue. This ${totalAttributedRevenue/totalRevenue > 0.6 ? 'strong attribution rate' : 'moderate attribution rate'} indicates ${totalAttributedRevenue/totalRevenue > 0.6 ? 'excellent' : 'good'} campaign tracking effectiveness.`
+            });
+
+            const totalNewCustomers = data.reduce((sum, row) => sum + (row.new_customers || 0), 0);
+            const cac = totalSpend > 0 && totalNewCustomers > 0 ? totalSpend / totalNewCustomers : 0;
+            
+            if (cac > 0) {
+                insights.push({
+                    metric: 'Customer Acquisition Strategy',
+                    text: `Your average customer acquisition cost is ${cac.toFixed(0)}. ${cac < 50 ? 'This is excellent for sustainable growth - maintain current strategies while scaling volume.' : cac < 100 ? 'This is reasonable, but monitor LTV:CAC ratio closely and optimize underperforming campaigns.' : 'Consider optimizing campaigns, improving targeting, and enhancing conversion funnels to reduce acquisition costs.'}`
+                });
+            }
+
+            // Trend analysis
+            const recentData = data.slice(-30); // Last 30 days
+            const olderData = data.slice(-60, -30); // Previous 30 days
+            
+            const recentROAS = recentData.reduce((sum, row) => sum + (row.total_attributed_revenue || 0), 0) / 
+                             recentData.reduce((sum, row) => sum + (row.total_spend || 0), 0) || 0;
+            const olderROAS = olderData.reduce((sum, row) => sum + (row.total_attributed_revenue || 0), 0) / 
+                            olderData.reduce((sum, row) => sum + (row.total_spend || 0), 0) || 0;
+            
+            const roasChange = ((recentROAS - olderROAS) / olderROAS) * 100;
+            
+            if (Math.abs(roasChange) > 5) {
+                insights.push({
+                    metric: 'Performance Trend',
+                    text: `Your ROAS has ${roasChange > 0 ? 'improved' : 'declined'} by ${Math.abs(roasChange).toFixed(1)}% in the last 30 days. ${roasChange > 0 ? 'Continue current strategies and consider scaling successful campaigns.' : 'Analyze recent changes and optimize underperforming elements immediately.'}`
+                });
+            }
+
+            // Seasonal insights
+            const seasonalPerformance = analyzeSeasonal(data);
+            if (seasonalPerformance) {
+                insights.push({
+                    metric: 'Seasonal Optimization',
+                    text: seasonalPerformance
+                });
+            }
+
+            // Display insights
+            const container = document.getElementById('insightsContainer');
+            container.innerHTML = '';
+            
+            insights.forEach((insight, index) => {
+                const item = document.createElement('div');
+                item.className = 'insight-item';
+                item.style.animationDelay = `${index * 0.2}s`;
+                item.innerHTML = `
+                    <div class="insight-metric">${insight.metric}</div>
+                    <div class="insight-text">${insight.text}</div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function analyzeSeasonal(data) {
+            // Simple seasonal analysis - could be enhanced with more sophisticated algorithms
+            const weekdayPerformance = {};
+            const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            
+            data.forEach(row => {
+                const day = weekdays[row.date.getDay()];
+                if (!weekdayPerformance[day]) {
+                    weekdayPerformance[day] = { revenue: 0, spend: 0, count: 0 };
+                }
+                weekdayPerformance[day].revenue += row.total_attributed_revenue || 0;
+                weekdayPerformance[day].spend += row.total_spend || 0;
+                weekdayPerformance[day].count += 1;
+            });
+            
+            const bestDay = Object.entries(weekdayPerformance)
+                .map(([day, metrics]) => ({
+                    day,
+                    roas: metrics.spend > 0 ? metrics.revenue / metrics.spend : 0
+                }))
+                .sort((a, b) => b.roas - a.roas)[0];
+            
+            if (bestDay && bestDay.roas > 0) {
+                return `${bestDay.day}s show the highest ROAS at ${bestDay.roas.toFixed(2)}x. Consider increasing ad spend and launching key campaigns on ${bestDay.day}s for optimal performance.`;
+            }
+            
+            return null;
+        }
+
+        function getFilteredData() {
+            if (!processedData) return [];
+            
+            let filtered = [...processedData.daily];
+            
+            // Date range filter
+            const dateRange = document.getElementById('dateRange').value;
+            if (dateRange !== 'all') {
+                const days = parseInt(dateRange);
+                const cutoffDate = new Date();
+                cutoffDate.setDate(cutoffDate.getDate() - days);
+                filtered = filtered.filter(row => row.date >= cutoffDate);
+            }
+            
+            // Platform filter
+            const platformFilter = document.getElementById('platformFilter').value;
+            if (platformFilter !== 'all') {
+                filtered = filtered.map(row => {
+                    if (row.platforms && row.platforms[platformFilter]) {
+                        return {
+                            ...row,
+                            total_spend: row.platforms[platformFilter].spend,
+                            total_impressions: row.platforms[platformFilter].impressions,
+                            total_clicks: row.platforms[platformFilter].clicks,
+                            total_attributed_revenue: row.platforms[platformFilter].attributed_revenue,
+                            platforms: { [platformFilter]: row.platforms[platformFilter] }
+                        };
+                    }
+                    return { ...row, total_spend: 0, total_impressions: 0, total_clicks: 0, total_attributed_revenue: 0, platforms: {} };
+                });
+            }
+            
+            return filtered;
+        }
+
+        function applyFilters() {
+            if (!processedData) return;
+            
+            // Add smooth transition effect for filter changes
+            const containers = document.querySelectorAll('.chart-container, .metric-card');
+            containers.forEach(container => {
+                container.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                container.style.opacity = '0.7';
+                container.style.transform = 'scale(0.98)';
+            });
+            
+            setTimeout(() => {
+                updateMetrics();
+                createCharts();
+                generateInsights();
+                
+                containers.forEach(container => {
+                    container.style.opacity = '1';
+                    container.style.transform = 'scale(1)';
+                });
+            }, 300);
+        }
+
+        // Add interactive enhancements
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add click animation to metric cards
+            document.addEventListener('click', (e) => {
+                if (e.target.closest('.metric-card')) {
+                    const card = e.target.closest('.metric-card');
+                    card.style.transform = 'scale(0.95)';
+                    setTimeout(() => {
+                        card.style.transform = '';
+                    }, 150);
+                }
+            });
+
+            // Add hover sound effect (optional)
+            const cards = document.querySelectorAll('.metric-card, .insight-item');
+            cards.forEach(card => {
+                card.addEventListener('mouseenter', () => {
+                    // Could add subtle sound effects here
+                });
+            });
+
+            // Progressive enhancement for chart interactions
+            setTimeout(() => {
+                if (charts.revenueSpend) {
+                    charts.revenueSpend.options.animation = {
+                        duration: 2000,
+                        easing: 'easeInOutQuart'
+                    };
+                }
+            }, 5000);
+        });
+    </script>
+    <script>
+    let allData = {
+        facebook: null,
+        google: null,
+        tiktok: null,
+        business: null
+    };
+
+    let processedData = null;
+    let charts = {};
+
+    // Event listeners for file uploads
+    document.addEventListener('DOMContentLoaded', function () {
+        document.getElementById('facebookFile').addEventListener('change', (e) => handleFileUpload(e, 'facebook'));
+        document.getElementById('googleFile').addEventListener('change', (e) => handleFileUpload(e, 'google'));
+        document.getElementById('tiktokFile').addEventListener('change', (e) => handleFileUpload(e, 'tiktok'));
+        document.getElementById('businessFile').addEventListener('change', (e) => handleFileUpload(e, 'business'));
+    });
+
+    // Handle file uploads
+    function handleFileUpload(event, platform) {
+        const file = event.target.files[0];
+        const statusElement = document.getElementById(`${platform}Desc`);
+
+        if (!file) {
+            statusElement.textContent = 'No file selected.';
+            return;
+        }
+
+        statusElement.textContent = 'Processing...';
+
+        Papa.parse(file, {
+            header: true,
+            dynamicTyping: true,
+            skipEmptyLines: true,
+            complete: (results) => {
+                if (results.errors.length > 0) {
+                    statusElement.textContent = 'Error parsing file.';
+                    console.error(`Error parsing ${platform} file:`, results.errors);
+                    return;
+                }
+
+                allData[platform] = results.data;
+                statusElement.textContent = `${results.data.length} records loaded.`;
+
+                // Check if all files are loaded
+                if (Object.values(allData).every(data => data !== null)) {
+                    processData();
+                    generateDashboard();
+                }
+            }
+        });
+    }
+
+    // Process the uploaded data
+    function processData() {
+        const marketingData = [];
+
+        // Combine marketing data
+        ['facebook', 'google', 'tiktok'].forEach(platform => {
+            if (allData[platform]) {
+                allData[platform].forEach(row => {
+                    marketingData.push({
+                        ...row,
+                        platform: platform.charAt(0).toUpperCase() + platform.slice(1),
+                        date: new Date(row.date),
+                        spend: parseFloat(row.spend) || 0,
+                        impressions: parseInt(row.impression || row.impressions) || 0,
+                        clicks: parseInt(row.clicks) || 0,
+                        attributed_revenue: parseFloat(row.attributed_revenue) || 0
+                    });
+                });
+            }
+        });
+
+        // Process business data
+        const businessData = allData.business.map(row => ({
+            ...row,
+            date: new Date(row.date),
+            orders: parseInt(row.orders) || 0,
+            new_orders: parseInt(row.new_orders) || 0,
+            new_customers: parseInt(row.new_customers) || 0,
+            total_revenue: parseFloat(row.total_revenue) || 0,
+            gross_profit: parseFloat(row.gross_profit) || 0,
+            cogs: parseFloat(row.cogs) || 0
+        }));
+
+        // Aggregate data by date
+        const dailyData = {};
+
+        marketingData.forEach(row => {
+            const dateKey = row.date.toISOString().split('T')[0];
+            if (!dailyData[dateKey]) {
+                dailyData[dateKey] = {
+                    date: row.date,
+                    total_spend: 0,
+                    total_impressions: 0,
+                    total_clicks: 0,
+                    total_attributed_revenue: 0,
+                    platforms: {}
+                };
+            }
+
+            dailyData[dateKey].total_spend += row.spend;
+            dailyData[dateKey].total_impressions += row.impressions;
+            dailyData[dateKey].total_clicks += row.clicks;
+            dailyData[dateKey].total_attributed_revenue += row.attributed_revenue;
+
+            if (!dailyData[dateKey].platforms[row.platform]) {
+                dailyData[dateKey].platforms[row.platform] = {
+                    spend: 0,
+                    impressions: 0,
+                    clicks: 0,
+                    attributed_revenue: 0
+                };
+            }
+
+            dailyData[dateKey].platforms[row.platform].spend += row.spend;
+            dailyData[dateKey].platforms[row.platform].impressions += row.impressions;
+            dailyData[dateKey].platforms[row.platform].clicks += row.clicks;
+            dailyData[dateKey].platforms[row.platform].attributed_revenue += row.attributed_revenue;
+        });
+
+        // Merge with business data
+        businessData.forEach(row => {
+            const dateKey = row.date.toISOString().split('T')[0];
+            if (dailyData[dateKey]) {
+                Object.assign(dailyData[dateKey], row);
+            }
+        });
+
+        processedData = {
+            daily: Object.values(dailyData).sort((a, b) => a.date - b.date),
+            marketing: marketingData,
+            business: businessData
+        };
+    }
+
+    // Generate the dashboard
+    function generateDashboard() {
+        updateMetrics();
+        createCharts();
+        generateInsights();
+    }
+</script>
+</body>
+</html>
